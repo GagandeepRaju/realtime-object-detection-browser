@@ -1,0 +1,370 @@
+/* A viewfinder on a cobalt field. The page stays one saturated colour so the
+   video and the coloured labels on it are the only busy thing in view. */
+
+:root {
+  --cobalt: #2038b8;
+  --deep: #14247a;
+  --ink: #0b1437;
+  --white: #ffffff;
+  --haze: #cdd6ff;
+  --signal: #ffd23f;
+  --alarm: #ffb4a8;
+
+  font-family: "Schibsted Grotesk Variable", system-ui, sans-serif;
+  font-size: 106.25%;
+  line-height: 1.5;
+  color: var(--white);
+  background: var(--cobalt);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+h1,
+h2,
+p,
+ul,
+dl,
+dd,
+fieldset {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  color: var(--signal);
+}
+
+:focus-visible {
+  outline: 3px solid var(--signal);
+  outline-offset: 3px;
+}
+
+.page {
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 3.5rem;
+}
+
+/* --- Masthead -------------------------------------------------------------- */
+
+.masthead-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  font-size: 0.9rem;
+  color: var(--haze);
+}
+
+.masthead h1 {
+  max-width: 16ch;
+  margin-top: 2.25rem;
+  font-size: clamp(2.5rem, 7vw, 4.5rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.intro {
+  max-width: 58ch;
+  margin-top: 1.1rem;
+  font-size: 1.15rem;
+  color: var(--haze);
+}
+
+main {
+  margin-top: 2.25rem;
+}
+
+main h2 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+/* --- Stage ----------------------------------------------------------------- */
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 19rem;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.viewport {
+  position: relative;
+  /* As wide as the column allows, but never taller than most of the window. */
+  width: min(100%, calc(74vh * var(--aspect)));
+  aspect-ratio: var(--aspect);
+  margin: 0 auto;
+  overflow: hidden;
+  background: var(--deep);
+  border: 3px solid var(--white);
+}
+
+.viewport.is-empty {
+  width: 100%;
+  aspect-ratio: auto;
+  min-height: min(26rem, 62vh);
+}
+
+.viewport video,
+.viewport img,
+.viewport canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.viewport [hidden] {
+  display: none;
+}
+
+.viewport video.is-mirrored {
+  transform: scaleX(-1);
+}
+
+.start {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
+  padding: 1.5rem;
+  text-align: center;
+}
+
+.start p {
+  font-size: 0.9rem;
+  color: var(--haze);
+}
+
+.button {
+  font: inherit;
+  font-weight: 650;
+  padding: 0.6rem 1.05rem;
+  color: var(--white);
+  background: transparent;
+  border: 2px solid var(--white);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.button:hover:not(:disabled) {
+  color: var(--ink);
+  background: var(--white);
+}
+
+.button.is-primary {
+  padding: 0.85rem 1.6rem;
+  font-size: 1.15rem;
+  color: var(--ink);
+  background: var(--signal);
+  border-color: var(--signal);
+}
+
+.button.is-primary:hover:not(:disabled) {
+  background: var(--white);
+  border-color: var(--white);
+}
+
+.button.is-quiet {
+  border-color: transparent;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+.status {
+  min-height: 1.6rem;
+  margin-top: 0.9rem;
+  color: var(--haze);
+}
+
+.status .is-problem {
+  max-width: 58ch;
+  color: var(--alarm);
+  font-weight: 600;
+}
+
+.link {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+/* --- Side panel ------------------------------------------------------------ */
+
+.panel {
+  background: var(--deep);
+}
+
+.panel > section {
+  padding: 1.1rem 1.2rem 1.2rem;
+}
+
+.panel > section + section {
+  border-top: 2px solid var(--cobalt);
+}
+
+.hint {
+  margin-top: 0.45rem;
+  font-size: 0.88rem;
+  color: var(--haze);
+}
+
+.tally {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.7rem;
+  padding: 0;
+  list-style: none;
+}
+
+.tally li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.swatch {
+  flex: none;
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+.tally-label {
+  flex: 1;
+}
+
+.tally-label::first-letter {
+  text-transform: uppercase;
+}
+
+.tally-count {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.slider {
+  display: grid;
+  gap: 0.6rem;
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.slider > span {
+  display: flex;
+  justify-content: space-between;
+}
+
+.slider output {
+  font-variant-numeric: tabular-nums;
+}
+
+.slider input {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--signal);
+}
+
+.models {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+  padding: 0;
+  border: 0;
+}
+
+.models legend {
+  width: 100%;
+  padding: 0;
+  margin-bottom: 0.6rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.models label {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  cursor: pointer;
+}
+
+.models input {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0;
+  accent-color: var(--signal);
+}
+
+.speed {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.7rem;
+}
+
+.speed div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.speed dt {
+  color: var(--haze);
+}
+
+.speed dd {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Notes ----------------------------------------------------------------- */
+
+.notes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1.75rem 2.5rem;
+  margin-top: 3.5rem;
+  padding-top: 2rem;
+  border-top: 2px solid var(--deep);
+}
+
+.notes p {
+  margin-top: 0.45rem;
+  color: var(--haze);
+}
+
+@media (max-width: 56rem) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

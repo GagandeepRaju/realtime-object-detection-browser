@@ -1,0 +1,13 @@
+# Static file server for the built app (inside the container).
+:8000 {
+	root * /srv
+
+	# File names under /assets contain a hash of their content, so they can be
+	# cached forever. The runtime and the models are large and change rarely.
+	@hashed path /assets/*
+	header @hashed Cache-Control "public, max-age=31536000, immutable"
+	@large path /wasm/* /models/*
+	header @large Cache-Control "public, max-age=604800"
+
+	file_server
+}

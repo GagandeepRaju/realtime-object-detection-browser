@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  app:
+    name: Tests and build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  docker:
+    name: Docker image build (downloads the models)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t object-detection .
+      - name: The image serves the page, the runtime and both models
+        run: |
+          docker run -d --name app -p 8000:8000 object-detection
+          sleep 2
+          curl -fsS http://localhost:8000/ | grep -q "Live object detection"
+          curl -fsSI http://localhost:8000/wasm/vision_wasm_internal.wasm | grep -i "content-type: application/wasm"
+          for model in efficientdet_lite0 efficientdet_lite2; do
+            curl -fsS -o "$model.tflite" "http://localhost:8000/models/$model.tflite"
+            ls -l "$model.tflite"
+          done

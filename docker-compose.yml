@@ -1,0 +1,6 @@
+# Runs the app at http://localhost:8000
+services:
+  app:
+    build: .
+    ports:
+      - "8000:8000"

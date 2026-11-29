@@ -1,0 +1,5 @@
+node_modules/
+dist/
+# Copied from node_modules and downloaded at build time (npm run assets, npm run models).
+public/wasm/
+public/models/
