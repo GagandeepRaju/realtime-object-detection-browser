@@ -53,29 +53,35 @@ export async function createDetector(model: ModelChoice): Promise<Detector> {
     task = await ObjectDetector.createFromOptions(runtime, options("CPU"));
   }
 
-  let mode: "VIDEO" | "IMAGE" = "VIDEO";
   let lastTime = 0;
   let closed = false;
+  // MediaPipe requires timestamps that always increase.
+  const nextTime = (timeMs: number) => (lastTime = Math.max(lastTime + 1, Math.round(timeMs)));
+
+  // The first run compiles the model for this device and takes far longer
+  // than the rest. Spending it on a blank frame keeps the first real one fast.
+  try {
+    const blank = document.createElement("canvas");
+    blank.width = blank.height = 64;
+    blank.getContext("2d")?.fillRect(0, 0, 64, 64);
+    task.detectForVideo(blank, nextTime(performance.now()));
+  } catch {
+    // Warming up is only an optimisation.
+  }
 
   return {
     backend,
     detectVideo(video, timeMs) {
-      if (closed || mode !== "VIDEO") return [];
-      // MediaPipe requires timestamps that always increase.
-      lastTime = Math.max(lastTime + 1, Math.round(timeMs));
-      const result = task.detectForVideo(video, lastTime);
+      if (closed) return [];
+      const result = task.detectForVideo(video, nextTime(timeMs));
       return convert(result.detections, video.videoWidth, video.videoHeight);
     },
     async detectImage(image) {
-      mode = "IMAGE";
-      await task.setOptions({ runningMode: "IMAGE" });
-      try {
-        const result = task.detect(image);
-        return convert(result.detections, image.naturalWidth, image.naturalHeight);
-      } finally {
-        await task.setOptions({ runningMode: "VIDEO" });
-        mode = "VIDEO";
-      }
+      if (closed) return [];
+      // A still photo goes through the same path as a video frame, which
+      // avoids rebuilding the detector for a different running mode.
+      const result = task.detectForVideo(image, nextTime(performance.now()));
+      return convert(result.detections, image.naturalWidth, image.naturalHeight);
     },
     close() {
       closed = true;
