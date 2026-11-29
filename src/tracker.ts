@@ -9,22 +9,24 @@ export interface Track extends Detected {
   id: number;
   /** Frames in which this object has been seen. */
   hits: number;
-  /** Frames since it was last seen. */
-  missed: number;
+  /** When it was last seen, in milliseconds. */
+  lastSeen: number;
 }
 
 export interface TrackerOptions {
   /** How much two boxes must overlap (intersection over union) to count as the same object. */
   minOverlap: number;
-  /** Share of the distance a box moves towards its new position each frame. */
-  easing: number;
+  /** Time constant of the easing: a box covers about two thirds of a move in this many milliseconds. */
+  smoothingMs: number;
   /** A new object is shown once it has been seen this many times. */
   confirmAfter: number;
-  /** An object is dropped after this many frames without a match. */
-  dropAfter: number;
+  /** An object that has not been seen for this long is dropped. */
+  holdMs: number;
 }
 
-export const DEFAULTS: TrackerOptions = { minOverlap: 0.3, easing: 0.55, confirmAfter: 2, dropAfter: 4 };
+// The easing and the hold are measured in time, not frames, so the tracker
+// behaves the same on a fast laptop and on a phone managing a few frames a second.
+export const DEFAULTS: TrackerOptions = { minOverlap: 0.3, smoothingMs: 60, confirmAfter: 2, holdMs: 350 };
 
 export function overlap(a: Box, b: Box): number {
   const width = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
@@ -41,15 +43,20 @@ function ease(from: number, to: number, share: number): number {
 export class Tracker {
   private tracks: Track[] = [];
   private nextId = 1;
+  private lastUpdate: number | null = null;
   private readonly options: TrackerOptions;
 
   constructor(options: Partial<TrackerOptions> = {}) {
     this.options = { ...DEFAULTS, ...options };
   }
 
-  /** Takes one frame's detections and returns the objects to show. */
-  update(detections: Detected[]): Track[] {
-    const { minOverlap, easing, dropAfter } = this.options;
+  /** Takes one frame's detections and the frame's time, and returns the objects to show. */
+  update(detections: Detected[], timeMs: number): Track[] {
+    const { minOverlap, smoothingMs, holdMs } = this.options;
+    const elapsed = this.lastUpdate == null ? Infinity : Math.max(0, timeMs - this.lastUpdate);
+    this.lastUpdate = timeMs;
+    // The longer since the last frame, the larger the share of the move taken at once.
+    const share = smoothingMs > 0 ? 1 - Math.exp(-elapsed / smoothingMs) : 1;
     const unmatched = new Set(this.tracks);
 
     // The most confident detections get first pick of the existing objects.
@@ -67,21 +74,20 @@ export class Tracker {
       if (best) {
         unmatched.delete(best);
         best.box = {
-          x: ease(best.box.x, found.box.x, easing),
-          y: ease(best.box.y, found.box.y, easing),
-          width: ease(best.box.width, found.box.width, easing),
-          height: ease(best.box.height, found.box.height, easing),
+          x: ease(best.box.x, found.box.x, share),
+          y: ease(best.box.y, found.box.y, share),
+          width: ease(best.box.width, found.box.width, share),
+          height: ease(best.box.height, found.box.height, share),
         };
-        best.score = ease(best.score, found.score, easing);
+        best.score = ease(best.score, found.score, share);
         best.hits += 1;
-        best.missed = 0;
+        best.lastSeen = timeMs;
       } else {
-        this.tracks.push({ ...found, box: { ...found.box }, id: this.nextId++, hits: 1, missed: 0 });
+        this.tracks.push({ ...found, box: { ...found.box }, id: this.nextId++, hits: 1, lastSeen: timeMs });
       }
     }
 
-    for (const track of unmatched) track.missed += 1;
-    this.tracks = this.tracks.filter((track) => track.missed <= dropAfter);
+    this.tracks = this.tracks.filter((track) => timeMs - track.lastSeen <= holdMs);
     return this.visible();
   }
 
@@ -94,6 +100,7 @@ export class Tracker {
 
   reset(): void {
     this.tracks = [];
+    this.lastUpdate = null;
   }
 }
 

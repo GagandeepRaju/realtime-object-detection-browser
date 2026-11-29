@@ -140,7 +140,7 @@ export default function App() {
           const found = detector.detectVideo(element, before);
           const after = performance.now();
           speed.current.add(after, after - before);
-          latest.current = tracker.current.update(found);
+          latest.current = tracker.current.update(found, after);
         } catch {
           // A frame the model couldn't take (for example mid-resize) is skipped.
         }
