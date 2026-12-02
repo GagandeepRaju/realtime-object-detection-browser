@@ -71,3 +71,7 @@ CI runs the tests, builds the app, builds the Docker image (which downloads the 
 - [MediaPipe](https://github.com/google-ai-edge/mediapipe) by Google, Apache License 2.0.
 - EfficientDet-Lite models from the MediaPipe model collection, trained on the [COCO dataset](https://cocodataset.org/).
 - Typeface: Schibsted Grotesk, SIL Open Font License.
+
+## License
+
+This project's own code is released under the [MIT License](LICENSE). The libraries, models and typeface above keep their own licences.
